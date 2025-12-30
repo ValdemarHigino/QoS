@@ -1,0 +1,40 @@
+body {
+  background: #f4f6f8;
+  font-family: Arial, sans-serif;
+}
+
+.app {
+  display: flex;
+  justify-content: center;
+  padding: 40px;
+}
+
+.card {
+  background: #fff;
+  padding: 30px;
+  width: 400px;
+  border-radius: 8px;
+}
+
+form {
+  margin-bottom: 20px;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 8px;
+  margin-top: 6px;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+a {
+  margin-left: 10px;
+  color: red;
+  text-decoration: none;
+}

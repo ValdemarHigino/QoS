@@ -1,0 +1,91 @@
+name: CI - Playlist PHP
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: Playlist
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: 123
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5                            
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_pgsql
+          coverage: none
+
+      - name: Instalar dependências (se houver)
+        run: |
+          if [ -f composer.json ]; then
+            composer install --no-interaction
+          fi
+
+      - name: Aguardar PostgreSQL
+        run: |
+          until pg_isready -h localhost -p 5432 -U postgres; do
+            echo "Aguardando PostgreSQL..."
+            sleep 2
+          done
+
+      - name: Criar estrutura da base de dados
+        run: |
+          psql -h localhost -U postgres -d playlist << 'EOF'
+          CREATE TABLE IF NOT EXISTS artists (
+              id SERIAL PRIMARY KEY,
+              name VARCHAR(100) NOT NULL
+          );
+
+          CREATE TABLE IF NOT EXISTS musics (
+              id SERIAL PRIMARY KEY,
+              title VARCHAR(100) NOT NULL,
+              artist_id INTEGER NOT NULL,
+              CONSTRAINT fk_artist
+                  FOREIGN KEY (artist_id)
+                  REFERENCES artists(id)
+                  ON DELETE CASCADE
+          );
+          EOF
+        env:
+          PGPASSWORD: 123
+
+      - name: Teste  conexão PDO
+        run: |
+          php -r "
+          new PDO(
+            'pgsql:host=localhost;dbname=Playlist',
+            'postgres',
+            'postgres',
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+          );
+          echo 'Conexão OK';
+          "
+
+      - name: Executar testes (se existirem)
+        run: |
+          if [ -d tests ]; then
+            echo 'Testes encontrados (placeholder)'
+          else
+            echo 'Sem testes ainda'
+          fi
